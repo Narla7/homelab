@@ -1,0 +1,26 @@
+# .onion static site: tor (this dir, custom alpine build) + nginx
+# The onion address is generated on first boot into ./keys/hs/hostname
+# and persists across container recreation because ./keys is bind-mounted.
+# Copy of ~/onion/docker-compose.yml — the Dockerfile + torrc live next to it.
+services:
+  tor:
+    build: .
+    container_name: onion-tor
+    restart: unless-stopped
+    user: "1000:1000"
+    volumes:
+      - ./keys:/var/lib/tor
+      - ./torrc:/etc/tor/torrc:ro
+    ports:
+      # localhost-only SOCKS port for curl verification — NOT the site itself
+      - "127.0.0.1:9050:9050"
+    depends_on:
+      - nginx
+
+  nginx:
+    image: nginx:alpine
+    container_name: onion-nginx
+    restart: unless-stopped
+    volumes:
+      - ./public:/usr/share/nginx/html:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro

@@ -1,0 +1,16 @@
+# Tor hidden service — ~/onion/torrc
+# Runs as uid 1000 inside the container; DataDirectory is bind-mounted
+# from the host so the onion identity key survives container recreation.
+
+Log notice stdout
+SafeLogging 1
+
+# SOCKS only for verification probes. Published to the host on 127.0.0.1
+# ONLY (localhost curl tests); never reachable from the LAN.
+SocksPort 0.0.0.0:9050
+
+DataDirectory /var/lib/tor
+
+HiddenServiceDir /var/lib/tor/hs
+HiddenServiceVersion 3
+HiddenServicePort 80 nginx:80

@@ -2,7 +2,7 @@
 
 I have a server at home. It's an old Dell laptop that runs everything I use — photos, music, books, the *arr stack — out of my bedroom, reachable only through Tailscale. This repo documents all of it: hardware, services, compose files, and the reasoning behind the weird parts.
 
-Nothing here is exposed to the internet. No port forwarding, no reverse proxy with a public face. If it's not on Tailscale, it doesn't exist.
+Nothing here is exposed to the internet. No port forwarding, no reverse proxy with a public face. If it's not on Tailscale, it doesn't exist — with one deliberate exception: a static site served over a Tor hidden service (`.onion`), which exposes no IP and opens no port by design. The onion address itself is the only public surface, and it isn't published in this repo.
 
 ## The box
 
@@ -33,6 +33,7 @@ Details in [docs/hardware.md](docs/hardware.md).
 | Postgres (pgvector) | BookOrbit's database | internal |
 | Postgres (vectorchord) | Immich's database | internal |
 | Valkey | Immich's cache/queue | internal |
+| Tor hidden service | Static site over a v3 `.onion` — anonymous hosting, no IP exposed. The onion address is generated into `~/onion/keys` and not published here. | `.onion` (no host port; a localhost-only SOCKS port 9050 exists for verification) |
 
 Per-service notes (why ML is off, how the *arr containers talk to each other, port conflicts) in [docs/services.md](docs/services.md).
 

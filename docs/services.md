@@ -14,8 +14,9 @@ Every service is a Docker container in its own `~/<service>/` directory with its
 | 8080 | qBittorrent WebUI (6881 = BitTorrent) |
 | 3001 | BookOrbit |
 | 3000 | **not free** — WhatsApp bridge (localhost only) |
+| 9050 | **not free** — onion-tor SOCKS, published on `127.0.0.1` only (curl verification of the hidden service) |
 
-All WebUIs publish on `0.0.0.0` but the only routable path to them is Tailscale — no router port-forwards exist.
+All WebUIs publish on `0.0.0.0` but the only routable path to them is Tailscale — no router port-forwards exist. The one public-facing thing is the Tor hidden service below, which needs no port forward at all.
 
 ## Immich
 
@@ -51,6 +52,24 @@ No DLNA/host networking — published port only, everything reaches it over Tail
 Books + manga reader on host port **3001** — port 3000 is taken by the WhatsApp bridge. Postgres with the pgvector image as its database, plus a read-aloud worker (Kokoro TTS, CPU-only) on a private compose network. Its indexer/download-client credentials refuse to save without `BOOK_REQUEST_ENCRYPTION_KEY` set, and the app service joins `prowlarr_default` so Prowlarr settings use `http://prowlarr:9696` with Prowlarr's API key.
 
 Manga lives in `~/manga`, books in `~/Books` / `~/Calibre Library`, all bind-mounted read-only into the container.
+
+## Tor hidden service (.onion)
+
+A static site served over a v3 `.onion` address — the only service on this box that's reachable from the public internet, and it's anonymous by construction: Tor rendezvous means no IP, no port, no cert, no domain registrar. Lives in `~/onion`:
+
+- **tor** — custom build (`FROM alpine:3.25`, `apk add tor`), runs as uid 1000 with `DataDirectory /var/lib/tor` bind-mounted from `./keys` on the host, so the onion identity key (`hs_ed25519_secret_key`) survives container recreation and `docker compose down && up` yields the same address. `SocksPort` binds `0.0.0.0` inside the container but is published to the host on `127.0.0.1:9050` only — a localhost SOCKS port for curl verification, not the site itself.
+- **nginx** — `nginx:alpine`, serves `./public` (bind-mounted `:ro`) with `server_tokens off`. Content changes are live immediately — no container restart needed.
+- The hidden service points at `nginx:80` over the compose network (`HiddenServicePort 80 nginx:80`), so the web server is only reachable from inside the Tor network or the compose network — it publishes no host port.
+
+The generated address lives in `~/onion/keys/hs/hostname`. Per the no-addresses rule of this repo it is not written anywhere public.
+
+**First-boot gotcha:** the very first descriptor publish can silently fail (no error at notice log level) if it races keygen/first bootstrap — the site then 120-second-hangs instead of answering. `docker restart onion-tor` forces a republish and it comes up. Verify every boot with:
+
+```
+curl -s --socks5-hostname 127.0.0.1:9050 http://<onion>/
+```
+
+(known-onion control test: fetching DuckDuckGo's `.onion` through the same port proves the SOCKS/onion client side works before blaming the hidden service.)
 
 ## Not containerized
 
