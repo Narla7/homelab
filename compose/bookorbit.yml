@@ -39,7 +39,6 @@ services:
         condition: service_healthy
     networks:
       - default
-      - prowlarr
     volumes:
       - ${BOOKS_HOST_PATH:-./books}:/books
       - /home/narla/manga:/books/manga
@@ -148,7 +147,3 @@ services:
       retries: 10
       start_period: 20s
 
-networks:
-  prowlarr:
-    name: prowlarr_default
-    external: true
