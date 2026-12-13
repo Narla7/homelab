@@ -1,6 +1,6 @@
 # homelab
 
-I have a server at home. It's an old Dell laptop that runs everything I use — photos, books, movies — out of my bedroom, reachable only through Tailscale. This repo documents all of it: hardware, services, compose files, and the reasoning behind the weird parts.
+I have a server at home. It's an old Dell laptop that runs everything I use — photos, books, music — out of my bedroom, reachable only through Tailscale. This repo documents all of it: hardware, services, compose files, and the reasoning behind the weird parts.
 
 Nothing here is exposed to the internet. No port forwarding, no reverse proxy with a public face. If it's not on Tailscale, it doesn't exist — with one deliberate exception: a static site served over a Tor hidden service (`.onion`), which exposes no IP and opens no port by design. The onion address itself is the only public surface, and it isn't published in this repo.
 
@@ -24,7 +24,7 @@ Details in [docs/hardware.md](docs/hardware.md).
 | Service | What it does | Port |
 |---|---|---|
 | [Immich](https://immich.app) | Google Photos replacement. Machine learning is fully disabled — this box doesn't have the RAM for it. | 2283 |
-| [Jellyfin](https://jellyfin.org) | Movies (and anything else I point it at), transcoding on CPU | 8096 |
+| [Navidrome](https://navidrome.org) | Music server, Subsonic API — my phone plays from it with Tempo. | 4533 |
 | [BookOrbit](https://github.com/bookorbit) | Books + manga, with a read-aloud worker and a request system | 3001 |
 | Postgres (pgvector) | BookOrbit's database | internal |
 | Postgres (vectorchord) | Immich's database | internal |

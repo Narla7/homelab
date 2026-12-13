@@ -7,7 +7,7 @@ Every service is a Docker container in its own `~/<service>/` directory with its
 | Port | Service |
 |---|---|
 | 2283 | Immich |
-| 8096 | Jellyfin |
+| 4533 | Navidrome |
 | 3001 | BookOrbit |
 | 3000 | **not free** — WhatsApp bridge (localhost only) |
 | 9050 | **not free** — onion-tor SOCKS, published on `127.0.0.1` only (curl verification of the hidden service) |
@@ -21,19 +21,13 @@ All WebUIs publish on `0.0.0.0` but the only routable path to them is Tailscale 
 - Update policy: **never blind-pull.** Immich has breaking changes between releases and its postgres sidecar is pinned per release. Copy tags out of the new release's compose file first. Other stacks are safe to pull-blind.
 - The sidecar images are never bumped for fun — major Postgres upgrades are manual pg_upgrade work.
 
-## Jellyfin
+## Navidrome
 
-Movie/media server on **8096**, official `jellyfin/jellyfin` image run with `user: 1000:1000` (the official image manages its own uid, no PUID/PGID envs). Config and cache live in `~/jellyfin/{config,cache}`, both user-owned so the database survives container recreation.
+Music server over the Subsonic API. Library lives in `~/Music` (6 GB, bind-mounted `:ro`). Clients (Tempo on my phone) hit it directly on the Tailscale IP. Deleted by mistake 2026-12-13 and restored the same night from the same compose file — fresh database, so it rescanned from scratch; playlists/ratings from the old DB are gone.
 
-Media is bind-mounted **read-only**: `~/media` (`/media`) and `~/torrents` (`/torrents`). Since the mounts are `:ro`, Jellyfin writes all metadata/NFO/trickplay to `/config` instead of next to the files, which is the behavior I want anyway. No hardware acceleration — transcoding is CPU-only ffmpeg, fine on the i5 for one stream.
+## Retired 2026-12-13: Jellyfin, the *arr stack, qBittorrent, Glance
 
-Setup was done through the web wizard (v12 dropped the `/Startup/*` user-creation API): admin account `narla`, two libraries — **Movies** (`/media/movies`, type movies) and **Torrents** (`/torrents`, mixed). New files land in `~/torrents` or `~/media` manually (no automation — the *arr stack was deleted 2026-12-13).
-
-No DLNA/host networking — published port only, everything reaches it over Tailscale with the raw IP.
-
-## Retired 2026-12-13: Navidrome, the *arr stack, qBittorrent, Glance
-
-Deleted, never touched them: **Navidrome** (4533, music — `~/Music` stays on disk), **Prowlarr** (9696), **Radarr** (7878), **qBittorrent** (8080, `~/torrents` stays on disk), **Glance** (8082, dashboard). Containers, images, and `~/<service>/` config dirs removed; media/download/library dirs kept. BookOrbit's Prowlarr indexer settings (`http://prowlarr:9696`) broke with this — disable them in the BookOrbit UI.
+Deleted, never touched them: **Jellyfin** (8096, movies — `~/jellyfin` config dir and 2.5 GB image removed; `~/media` and `~/torrents` stay on disk), **Prowlarr** (9696), **Radarr** (7878), **qBittorrent** (8080, `~/torrents` stays on disk), **Glance** (8082, dashboard). Containers, images, and `~/<service>/` config dirs removed; media/download/library dirs kept. BookOrbit's Prowlarr indexer settings (`http://prowlarr:9696`) broke with this — disable them in the BookOrbit UI.
 
 ## BookOrbit
 
