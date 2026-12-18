@@ -8,7 +8,7 @@ One machine does everything: a Dell laptop, headless, lid closed, shoved somewhe
 - **RAM:** 8 GB. This is the real constraint of the whole lab — every design decision below is downstream of it.
 - **Storage:**
   - SSD: 116 GB btrfs, subvolumes for `/`, `/home`, `/root`, `/srv`, `/var/*` (CachyOS default layout), compressed with zstd, noatime. Snapshots via snapper.
-  - Secondary 29 GB ext4 disk mounted at `/mnt/immich` — Immich's photo library lives here so it can be rebuilt without touching the OS disk.
+  - Secondary 29 GB ext4 disk mounted at `/mnt/immich` — SupoClip's uploads and rendered clips live here (mount name is a leftover from the retired Immich stack).
 - **Swap:** 7.6 GiB zram. No swap partition, no swapfile. zram-only because there's no disk headroom to waste and the workload is compressible page cache pressure, not long-idle processes.
 
 ## Power situation (the weird part)

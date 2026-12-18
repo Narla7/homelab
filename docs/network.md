@@ -13,30 +13,28 @@ This server's MagicDNS is broken — `tailscale status` shows a health warning b
 - `http://server:<port>` and `*.ts.net` hostnames **do not resolve** even though the raw tailnet IP works fine.
 - Phone clients configured with a hostname keep showing "app down" after every reboot.
 
-So all clients (Tempo, Immich app) are configured with the **raw tailnet IP + port**, and that's the rule for anything new too.
+So all clients (Tempo, SupoClip UI) are configured with the **raw tailnet IP + port**, and that's the rule for anything new too.
 
 ## Ports actually listening
 
 ```
 22     ssh          LAN + tailscale
-2283   immich       tailscale
+3107   supoclip     tailscale (web UI)
+8000   supoclip API tailscale
 4533   navidrome    tailscale
-7878   radarr       tailscale
-8080   qbittorrent  tailscale
-9696   prowlarr     tailscale
 3001   bookorbit    tailscale
 3000   whatsapp bridge  localhost only
-6881   qbittorrent bittorrent tcp+udp
+9050   onion-tor SOCKS  localhost only (verification)
 ```
 
 ## Inter-container networking
 
 Stacks talk over Docker networks, addressed by container name, not IPs:
 
-- BookOrbit joins `prowlarr_default` (declared external in its compose) → Prowlarr URL inside BookOrbit is `http://prowlarr:9696`.
-- Radarr → qBittorrent wired the same way; the "Host" field in the *arr UIs is the container name.
-- Immich's server env uses compose service names (`database`, `redis`) for DB_HOSTNAME/REDIS_HOSTNAME.
+- SupoClip's backend/worker reach its Postgres and Redis by compose service names (`postgres`, `redis`) over its own `supoclip-network`.
+- BookOrbit runs its own Postgres on its private compose network.
+- No cross-stack Docker network joins remain (the old `prowlarr_default` join was removed when Prowlarr was retired).
 
 ## What I'd tell a stranger
 
-Don't publish a *arr WebUI or Immich to the internet. Tailscale (or WireGuard, or any VPN) plus raw IPs is enough for one user, has no attack surface, and requires no reverse-proxy ceremony.
+Don't publish a WebUI to the internet. Tailscale (or WireGuard, or any VPN) plus raw IPs is enough for one user, has no attack surface, and requires no reverse-proxy ceremony.

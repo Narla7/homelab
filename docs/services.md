@@ -6,7 +6,8 @@ Every service is a Docker container in its own `~/<service>/` directory with its
 
 | Port | Service |
 |---|---|
-| 2283 | Immich |
+| 3107 | SupoClip frontend |
+| 8000 | SupoClip API |
 | 4533 | Navidrome |
 | 3001 | BookOrbit |
 | 3000 | **not free** — WhatsApp bridge (localhost only) |
@@ -14,12 +15,18 @@ Every service is a Docker container in its own `~/<service>/` directory with its
 
 All WebUIs publish on `0.0.0.0` but the only routable path to them is Tailscale — no router port-forwards exist. The one public-facing thing is the Tor hidden service below, which needs no port forward at all.
 
-## Immich
+## SupoClip
 
-- Server + valkey + postgres (pinned `14-vectorchord` image) under compose, photos on `/mnt/immich`.
-- **Machine learning is entirely disabled** via `IMMICH_MACHINE_LEARNING_ENABLED: 'false'` — 8 GB RAM can't carry smart search / face recognition / OCR, and half of Immich's value is the plain backup and timeline anyway. This is the deliberate trade.
-- Update policy: **never blind-pull.** Immich has breaking changes between releases and its postgres sidecar is pinned per release. Copy tags out of the new release's compose file first. Other stacks are safe to pull-blind.
-- The sidecar images are never bumped for fun — major Postgres upgrades are manual pg_upgrade work.
+Self-hosted OpusClip alternative ([FujiwaraChoki/supoclip](https://github.com/FujiwaraChoki/supoclip)) — takes a YouTube/Twitch/Kick URL or an uploaded file and renders vertical 9:16 clips with subtitles. Lives in `~/supoclip` (git clone; local edits to `docker-compose.yml`: uploads/clips bind-mounted to `/mnt/immich/supoclip/{uploads,clips}`, frontend/backend ports published on `0.0.0.0` instead of `127.0.0.1`).
+
+- Services: frontend (Next.js, 3107), backend (FastAPI, 8000), worker + ai-worker (ARQ renders), postgres, redis. The compose file also defines an MCP service; it is not started.
+- **Build needs BuildKit + buildx**: the frontend Dockerfile uses `RUN --mount=type=cache`. No distro buildx package is installed, so the plugin lives user-level at `~/.docker/cli-plugins/docker-buildx` (v0.39.1) and builds run with `DOCKER_BUILDKIT=1` — otherwise Compose falls back to the classic builder and fails at the pnpm install step.
+- **CPU-only**: `BACKEND_CPU_ONLY=true` (no CUDA torch wheels) — this box has no usable GPU. `FRONTEND_BUILD_TARGET=runner` for the production frontend image. First build from source takes ~15-20 min on the 4-core CPU (three image tags share the same big backend layers).
+- Transcription: `TRANSCRIPTION_PROVIDER=whisper`, `WHISPER_MODEL_SIZE=small` (model baked into the image) — no AssemblyAI key needed, but slow (roughly realtime or worse).
+- Clip-selection LLM: needs a provider key in `.env` (`LLM=google-gla:gemini-3-flash-preview` with `GOOGLE_API_KEY=...`, or another provider). Without one the UI works but tasks cannot select clips.
+- Updates: images are local builds, so `docker compose build --pull && docker compose up -d` (not `pull`). Postgres/redis sidecars stay on their pinned tags; never bump them casually.
+- License: SupoClip Noncommercial Source License 1.1 — free for one individual creator's own use (including monetized channels), not for teams/companies/client work/paid hosting.
+- Auth/API secrets (`BETTER_AUTH_SECRET`, `BACKEND_AUTH_SECRET`, `APP_SETTINGS_ENCRYPTION_KEY`, `REDIS_PASSWORD`) are random values in `~/supoclip/.env` (chmod 600); never committed.
 
 ## Navidrome
 
@@ -27,7 +34,7 @@ Music server over the Subsonic API. Library lives in `~/Music` (6 GB, bind-mount
 
 ## Retired 2026-12-13: Jellyfin, the *arr stack, qBittorrent, Glance
 
-Deleted, never touched them: **Jellyfin** (8096, movies — `~/jellyfin` config dir and 2.5 GB image removed; `~/media` and `~/torrents` stay on disk), **Prowlarr** (9696), **Radarr** (7878), **qBittorrent** (8080, `~/torrents` stays on disk), **Glance** (8082, dashboard). Containers, images, and `~/<service>/` config dirs removed; media/download/library dirs kept. BookOrbit's Prowlarr indexer settings (`http://prowlarr:9696`) broke with this — disable them in the BookOrbit UI.
+Deleted, never touched them: **Jellyfin** (8096, movies — `~/jellyfin` config dir and 2.5 GB image removed; `~/media` and `~/torrents` stay on disk), **Prowlarr** (9696), **Radarr** (7878), **qBittorrent** (8080, `~/torrents` stays on disk), **Glance** (8082, dashboard). Containers, images, and `~/<service>/` config dirs removed; media/download/library dirs kept. BookOrbit's Prowlarr indexer settings (`http://prowlarr:9696`) broke with this — disable them in the BookOrbit UI. On 2026-12-18 the remaining ~7.3 GB of movies in `~/media/movies` were deleted too (space for SupoClip).
 
 ## BookOrbit
 
@@ -53,6 +60,10 @@ curl -s --socks5-hostname 127.0.0.1:9050 http://<onion>/
 
 (known-onion control test: fetching DuckDuckGo's `.onion` through the same port proves the SOCKS/onion client side works before blaming the hidden service.)
 
+## Retired 2026-12-18: Immich
+
+Removed to free RAM (~0.65 GB) and the 29 GB disk for SupoClip. Data was archived first to `~/backups/immich-20261218-094021/` — `immich-data.tar.gz` (518 MB) + `immich-config.tar.gz` (190 MB), gzip-verified; the library was only a handful of photos. Containers, images (`immich-server`, `postgres:14-vectorchord`, `valkey:9`), `~/immich` and `/mnt/immich` contents are gone. No photo backup server remains on the box.
+
 ## Not containerized
 
 - **WhatsApp bridge** — Node process on `localhost:3000`, self-chat mode, backed by a Hermes agent running as a user service (`hermes-gateway.service`). This is how the server talks to my phone: power-loss alerts, agent chat, anything I want pushed to me.
@@ -60,4 +71,4 @@ curl -s --socks5-hostname 127.0.0.1:9050 http://<onion>/
 
 ## Secrets handling
 
-Every stack pulls credentials from a `.env` next to its compose file (chmod 600), generated from an even-more-private source file for Immich. Nothing is baked into compose files, nothing is committed here. See `compose/*.env.example` for the variable names each stack expects.
+Every stack pulls credentials from a `.env` next to its compose file (chmod 600). Nothing is secret-baked into compose files, nothing is committed here. See `compose/*.env.example` for the variable names each stack expects.

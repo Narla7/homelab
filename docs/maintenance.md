@@ -11,7 +11,7 @@ docker compose pull && docker compose up -d && docker image prune -f
 
 `pull` is the update check ("up to date" = done). `up -d` recreates only containers whose image changed — databases stay up. Rollback for `latest`-tagged apps: the old image survives the pull until `prune`, so set the old image ID as the image var in `.env` and `up -d` again.
 
-**Immich exception:** never blind-pull. Breaking changes between releases, and the postgres/vectorchord sidecar is pinned per release — copy the tags out of the new release's compose file first.
+**SupoClip is a local build**, not a pulled image: update with `cd ~/supoclip && git pull && DOCKER_BUILDKIT=1 docker compose build --pull && docker compose up -d` (needs the user-level buildx plugin, see services.md) (skip `git pull` if local compose edits are uncommitted — check `git diff` first). The first build took ~20 min on this CPU; later rebuilds reuse layers.
 
 Sidecar rule: postgres/redis/valkey images are never bumped casually. Major Postgres versions mean manual pg_upgrade.
 
@@ -27,16 +27,16 @@ Sidecar rule: postgres/redis/valkey images are never bumped casually. Major Post
 
 - Root filesystem is btrfs with snapper snapshots; boot entries are auto-synced to the snapshot list (`limine-snapper-sync`), so a bad update is rolled back from the boot menu.
 - zram-only swap: nothing to fsck, nothing to wait on, but RAM pressure is absorbed by compression — watch `free -h`'s swap column, not disk.
-- After a reboot, Immich's Postgres logs `connect ECONNREFUSED` for a minute or two while it initializes — that's the boot race, not a bug. Same for anything that starts before the database.
+- After a reboot, Postgres-backed stacks (BookOrbit, SupoClip) log `connection refused` for a minute or two while Postgres initializes — that's the boot race, not a bug.
 
 ## Disks
 
 | Device | Mount | FS | Role |
 |---|---|---|---|
-| SSD | `/` (+ /home, /var/* subvolumes) | btrfs (zstd, noatime) | OS + app data |
-| secondary 29 GB | `/mnt/immich` | ext4 | Immich photo library (`nofail` in fstab) |
+| SSD | `/` (+ /home, /var/* subvolumes) | btrfs (zstd, noatime) | OS + app data + Docker images |
+| secondary 29 GB | `/mnt/immich` | ext4 | SupoClip uploads + clips (`nofail` in fstab; mount name kept from retired Immich) |
 
-The Immich data disk is separate on purpose: the library can be moved/rebuilt without touching the OS.
+The secondary disk is separate on purpose: SupoClip's uploaded source videos and rendered clips can be wiped or moved without touching the OS.
 
 ## Known scars
 
