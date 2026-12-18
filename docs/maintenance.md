@@ -11,7 +11,7 @@ docker compose pull && docker compose up -d && docker image prune -f
 
 `pull` is the update check ("up to date" = done). `up -d` recreates only containers whose image changed — databases stay up. Rollback for `latest`-tagged apps: the old image survives the pull until `prune`, so set the old image ID as the image var in `.env` and `up -d` again.
 
-**SupoClip is a local build**, not a pulled image: update with `cd ~/supoclip && git pull && DOCKER_BUILDKIT=1 docker compose build --pull && docker compose up -d` (needs the user-level buildx plugin, see services.md) (skip `git pull` if local compose edits are uncommitted — check `git diff` first). The first build took ~20 min on this CPU; later rebuilds reuse layers.
+**SupoClip is a local build**, not a pulled image: update with `cd ~/supoclip && git pull && DOCKER_BUILDKIT=1 docker compose build --pull && docker compose up -d` (needs the user-level buildx plugin, see services.md). `~/supoclip` carries local edits — `docker-compose.yml` (bind mounts/ports) and `backend/src/ai.py` (OpenCode Go header patch) — run `git diff` first and merge/rebase keeping both; never `git reset --hard` or `git checkout --` them away. The first build took ~20 min on this CPU; later rebuilds reuse layers.
 
 Sidecar rule: postgres/redis/valkey images are never bumped casually. Major Postgres versions mean manual pg_upgrade.
 
