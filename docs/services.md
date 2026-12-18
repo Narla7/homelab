@@ -39,6 +39,8 @@ Workflow automation (webhooks, cron-style schedules, API-to-API glue). Single co
 - Footprint: ~500–530 MB at idle. On a 7.6 GiB box that already leans on zram, don't add more fat stacks without retiring something.
 - Updates: `cd ~/n8n && docker compose pull && docker compose up -d && docker image prune -f`.
 - Execute-logs can grow the SQLite DB; the instance prunes by default (`EXECUTIONS_DATA_PRUNE` on), so no manual job.
+- **LLM provider = OpenCode Go** (credential "OpenCode Go", type OpenAI): API key is the Go key (same as `~/supoclip/.env` `OLLAMA_API_KEY`), Base URL `https://opencode.ai/zen/go/v1`, custom header `x-opencode-session` = `n8n-«redacted:secret-source»` (header required by the relay; any stable value works — without it OpenCode answers 400 MissingSessionID, which n8n surfaces as a bare "Unauthorized"). Models go in **By ID** (`glm-5.3-flash`, `deepseek-v4.1-flash`, ...) — the dropdown populates with the full Go catalog through the credential. Verified 2026-12-18: credential test green + an AI Agent run returning a reply through `glm-5.3-flash`. Consumes the same Go usage windows as Hermes and SupoClip.
+- UI gotcha: the credential form re-renders when "Add Custom Header" is toggled, and browser automation filling fields by input index silently writes values into the wrong fields — the first save stored mangled data and the connection test read as `ETIMEDOUT`. If a saved credential tests weird, re-enter values by field label and retry before debugging the network.
 
 ## Navidrome
 
