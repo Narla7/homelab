@@ -26,6 +26,7 @@ Details in [docs/hardware.md](docs/hardware.md).
 | [SupoClip](https://github.com/FujiwaraChoki/supoclip) | Self-hosted OpusClip alternative — long videos into vertical clips. CPU-only, local Whisper. | 3107 (API 8000) |
 | [Navidrome](https://navidrome.org) | Music server, Subsonic API — my phone plays from it with Tempo. | 4533 |
 | [BookOrbit](https://github.com/bookorbit) | Books + manga, with a read-aloud worker and a request system | 3001 |
+| [n8n](https://n8n.io) | Workflow automation — webhooks, schedules, API glue | 5678 |
 | Postgres (pgvector) | BookOrbit's database | internal |
 | Postgres + Redis | SupoClip's database and job queue | internal |
 | Tor hidden service | Static site over a v3 `.onion` — anonymous hosting, no IP exposed. The onion address is generated into `~/onion/keys` and not published here. | `.onion` (no host port; a localhost-only SOCKS port 9050 exists for verification) |

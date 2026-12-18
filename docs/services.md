@@ -10,6 +10,7 @@ Every service is a Docker container in its own `~/<service>/` directory with its
 | 8000 | SupoClip API |
 | 4533 | Navidrome |
 | 3001 | BookOrbit |
+| 5678 | n8n |
 | 3000 | **not free** — WhatsApp bridge (localhost only) |
 | 9050 | **not free** — onion-tor SOCKS, published on `127.0.0.1` only (curl verification of the hidden service) |
 
@@ -27,6 +28,17 @@ Self-hosted OpusClip alternative ([FujiwaraChoki/supoclip](https://github.com/Fu
 - Updates: images are local builds, so `docker compose build --pull && docker compose up -d` (not `pull`). Postgres/redis sidecars stay on their pinned tags; never bump them casually.
 - License: SupoClip Noncommercial Source License 1.1 — free for one individual creator's own use (including monetized channels), not for teams/companies/client work/paid hosting.
 - Auth/API secrets (`BETTER_AUTH_SECRET`, `BACKEND_AUTH_SECRET`, `APP_SETTINGS_ENCRYPTION_KEY`, `REDIS_PASSWORD`) are random values in `~/supoclip/.env` (chmod 600); never committed.
+
+## n8n
+
+Workflow automation (webhooks, cron-style schedules, API-to-API glue). Single container, `n8nio/n8n:latest`, host port 5678, SQLite (no sidecar DB), data in `~/n8n/data` bind-mounted to `/home/node/.n8n` so workflows/credentials survive recreation. Deployed 2026-12-18.
+
+- `N8N_SECURE_COOKIE=false` — required for login over plain HTTP (Tailscale, no TLS).
+- Timezone `Asia/Kolkata` via `GENERIC_TIMEZONE` + `TZ`.
+- Runs as the image's built-in `node` user (uid 1000) — no `user:` override; `~/n8n/data` was `mkdir`-ed by hand before first boot so it isn't root-owned.
+- Footprint: ~500–530 MB at idle. On a 7.6 GiB box that already leans on zram, don't add more fat stacks without retiring something.
+- Updates: `cd ~/n8n && docker compose pull && docker compose up -d && docker image prune -f`.
+- Execute-logs can grow the SQLite DB; the instance prunes by default (`EXECUTIONS_DATA_PRUNE` on), so no manual job.
 
 ## Navidrome
 
